@@ -1,0 +1,131 @@
+#include <iostream>
+#include <vector>
+#include <set>
+#include <map>
+#include <string>
+using namespace std;
+
+struct Production {
+    string lhs, rhs;
+};
+
+vector<Production> productions;
+set<string> nonTerminals;
+
+set<pair<string, string>> closure(set<pair<string, string>> I) {
+    bool changed = true;
+
+    while (changed) {
+        changed = false;
+
+        for (auto item : I) {
+            string lhs = item.first;
+            string rhs = item.second;
+
+            int dotPos = rhs.find('.');
+            if (dotPos != string::npos && dotPos + 1 < rhs.length()) {
+                string symbol(1, rhs[dotPos + 1]);
+
+                if (nonTerminals.count(symbol)) {
+                    for (auto p : productions) {
+                        if (p.lhs == symbol) {
+                            string new_rhs = "." + p.rhs;
+                            pair<string, string> newItem = {p.lhs, new_rhs};
+
+                            if (!I.count(newItem)) {
+                                I.insert(newItem);
+                                changed = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    return I;
+}
+
+set<pair<string, string>> gotoSet(set<pair<string, string>> I, char X) {
+    set<pair<string, string>> J;
+
+    for (auto item : I) {
+        string lhs = item.first;
+        string rhs = item.second;
+
+        int dotPos = rhs.find('.');
+        if (dotPos != string::npos && dotPos + 1 < rhs.length() && rhs[dotPos + 1] == X) {
+            string new_rhs = rhs;
+            swap(new_rhs[dotPos], new_rhs[dotPos + 1]);
+            J.insert({lhs, new_rhs});
+        }
+    }
+
+    return closure(J);
+}
+
+int main() {
+    int n;
+    cout << "Enter number of productions: ";
+    cin >> n;
+
+    cout << "Enter productions (Example: E->E+T):\n";
+
+    for (int i = 0; i < n; i++) {
+        string temp;
+        cin >> temp;
+
+        int pos = temp.find("->");
+        string lhs = temp.substr(0, pos);
+        string rhs = temp.substr(pos + 2);
+
+        productions.push_back({lhs, rhs});
+        nonTerminals.insert(lhs);
+    }
+
+    string start = productions[0].lhs;
+    string augmentedStart = start + "'";
+
+    productions.insert(productions.begin(), {augmentedStart, start});
+    nonTerminals.insert(augmentedStart);
+
+    set<pair<string, string>> I0;
+    I0.insert({augmentedStart, "." + start});
+    I0 = closure(I0);
+
+    vector<set<pair<string, string>>> states;
+    states.push_back(I0);
+
+    map<set<pair<string, string>>, int> stateMap;
+    stateMap[I0] = 0;
+
+    cout << "\nLR(0) Item Sets:\n";
+
+    for (int i = 0; i < states.size(); i++) {
+        cout << "\nI" << i << ":\n";
+        for (auto item : states[i]) {
+            cout << item.first << "->" << item.second << endl;
+        }
+
+        set<char> symbols;
+        for (auto item : states[i]) {
+            string rhs = item.second;
+            int dotPos = rhs.find('.');
+            if (dotPos != string::npos && dotPos + 1 < rhs.length()) {
+                symbols.insert(rhs[dotPos + 1]);
+            }
+        }
+
+        for (char X : symbols) {
+            set<pair<string, string>> newState = gotoSet(states[i], X);
+
+            if (!newState.empty() && stateMap.find(newState) == stateMap.end()) {
+                int newIndex = states.size();
+                states.push_back(newState);
+                stateMap[newState] = newIndex;
+            }
+        }
+    }
+
+    return 0;
+}

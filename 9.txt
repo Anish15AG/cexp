@@ -1,0 +1,75 @@
+#include <iostream>
+#include <vector>
+#include <string>
+using namespace std;
+
+struct Production {
+    string lhs, rhs;
+};
+
+int main() {
+    int n;
+    cout << "Enter number of productions: ";
+    cin >> n;
+
+    vector<Production> prod(n);
+
+    cout << "Enter productions (Example: E->E+T):\n";
+    for (int i = 0; i < n; i++) {
+        string temp;
+        cin >> temp;
+
+        int pos = temp.find("->");
+        prod[i].lhs = temp.substr(0, pos);
+        prod[i].rhs = temp.substr(pos + 2);
+    }
+
+    string input;
+    cout << "Enter input string: ";
+    cin >> input;
+
+    input += "$";
+
+    string stack = "";
+    int i = 0;
+
+    cout << "\nStack\tInput\tAction\n";
+    cout << "---------------------------------\n";
+
+    while (true) {
+        bool reduced = false;
+
+        for (int j = 0; j < n; j++) {
+            int pos = stack.find(prod[j].rhs);
+            if (pos != string::npos) {
+                stack.replace(pos, prod[j].rhs.length(), prod[j].lhs);
+
+                cout << stack << "\t" << input.substr(i)
+                     << "\tReduce " << prod[j].lhs << "->" << prod[j].rhs << endl;
+
+                reduced = true;
+                break;
+            }
+        }
+
+        if (!reduced) {
+            if (i < input.length()) {
+                stack += input[i];
+                cout << stack << "\t" << input.substr(i + 1) << "\tShift\n";
+                i++;
+            }
+        }
+
+        if (stack == prod[0].lhs && input[i] == '$') {
+            cout << stack << "\t" << "$\tAccept\n";
+            break;
+        }
+
+        if (i >= input.length()) {
+            cout << "String Rejected\n";
+            break;
+        }
+    }
+
+    return 0;
+}

@@ -1,0 +1,100 @@
+#include <iostream>
+#include <vector>
+#include <string>
+using namespace std;
+
+struct Quad {
+    string op, arg1, arg2, result;
+};
+
+struct Triple {
+    string op, arg1, arg2;
+};
+
+int main() {
+    int n;
+    cout << "Enter number of statements: ";
+    cin >> n;
+
+    vector<string> statements(n);
+
+    cout << "Enter statements (like a=b+c*d):\n";
+    for (int i = 0; i < n; i++) {
+        cin >> statements[i];
+    }
+
+    vector<Quad> quads;
+    vector<Triple> triples;
+    vector<int> indirect;
+
+    int tempCount = 1;
+
+    for (string stmt : statements) {
+        string lhs = stmt.substr(0, stmt.find('='));
+        string rhs = stmt.substr(stmt.find('=') + 1);
+
+        vector<string> tokens;
+
+        for (int i = 0; i < rhs.length(); i++) {
+            string s(1, rhs[i]);
+            tokens.push_back(s);
+        }
+
+        for (int i = 0; i < tokens.size(); i++) {
+            if (tokens[i] == "*" || tokens[i] == "/") {
+                string temp = "t" + to_string(tempCount++);
+
+                quads.push_back({tokens[i], tokens[i - 1], tokens[i + 1], temp});
+                triples.push_back({tokens[i], tokens[i - 1], tokens[i + 1]});
+
+                tokens[i - 1] = temp;
+                tokens.erase(tokens.begin() + i);
+                tokens.erase(tokens.begin() + i);
+                i--;
+            }
+        }
+
+        for (int i = 0; i < tokens.size(); i++) {
+            if (tokens[i] == "+" || tokens[i] == "-") {
+                string temp = "t" + to_string(tempCount++);
+
+                quads.push_back({tokens[i], tokens[i - 1], tokens[i + 1], temp});
+                triples.push_back({tokens[i], tokens[i - 1], tokens[i + 1]});
+
+                tokens[i - 1] = temp;
+                tokens.erase(tokens.begin() + i);
+                tokens.erase(tokens.begin() + i);
+                i--;
+            }
+        }
+
+        quads.push_back({"=", tokens[0], "-", lhs});
+        triples.push_back({"=", tokens[0], "-"});
+    }
+
+    cout << "\nQuadruple Table:\n";
+    cout << "Index\tOp\tArg1\tArg2\tResult\n";
+    for (int i = 0; i < quads.size(); i++) {
+        cout << i << "\t" << quads[i].op << "\t" 
+             << quads[i].arg1 << "\t" 
+             << quads[i].arg2 << "\t" 
+             << quads[i].result << endl;
+    }
+
+    cout << "\nTriple Table:\n";
+    cout << "Index\tOp\tArg1\tArg2\n";
+    for (int i = 0; i < triples.size(); i++) {
+        cout << i << "\t" << triples[i].op << "\t" 
+             << triples[i].arg1 << "\t" 
+             << triples[i].arg2 << endl;
+        indirect.push_back(i);
+    }
+
+    cout << "\nIndirect Triple Table:\n";
+    cout << "Index\tPointer\n";
+    for (int i = 0; i < indirect.size(); i++) {
+        cout << i << "\t" << indirect[i] << endl;
+    }
+
+    return 0;
+}

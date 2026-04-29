@@ -1,0 +1,58 @@
+#include <iostream>
+#include <vector>
+#include <string>
+using namespace std;
+
+int main() {
+    int n;
+    cout << "Enter number of statements: ";
+    cin >> n;
+
+    vector<string> stmt(n);
+
+    cout << "Enter statements (like a=b+c):\n";
+    for (int i = 0; i < n; i++) {
+        cin >> stmt[i];
+    }
+
+    cout << "\nGenerated Code:\n";
+
+    int reg = 0;
+
+    for (int i = 0; i < n; i++) {
+        string s = stmt[i];
+
+        string lhs = s.substr(0, s.find('='));
+        string rhs = s.substr(s.find('=') + 1);
+
+        vector<string> tokens;
+
+        for (int j = 0; j < rhs.length(); j++) {
+            string temp(1, rhs[j]);
+            tokens.push_back(temp);
+        }
+
+        string current = tokens[0];
+
+        cout << "MOV " << current << ", R" << reg << endl;
+
+        for (int j = 1; j < tokens.size(); j += 2) {
+            string op = tokens[j];
+            string operand = tokens[j + 1];
+
+            if (op == "+")
+                cout << "ADD " << operand << ", R" << reg << endl;
+            else if (op == "-")
+                cout << "SUB " << operand << ", R" << reg << endl;
+            else if (op == "*")
+                cout << "MUL " << operand << ", R" << reg << endl;
+            else if (op == "/")
+                cout << "DIV " << operand << ", R" << reg << endl;
+        }
+
+        cout << "MOV R" << reg << ", " << lhs << endl;
+        reg++;
+    }
+
+    return 0;
+}
